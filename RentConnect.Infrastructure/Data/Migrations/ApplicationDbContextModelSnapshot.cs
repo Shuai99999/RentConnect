@@ -746,7 +746,7 @@ namespace RentConnect.Migrations
                     b.Property<DateOnly?>("RecurrenceEndsOn")
                         .HasColumnType("date");
 
-                    b.Property<int?>("RecurrenceIntervalMonths")
+                    b.Property<int?>("RecurrenceFrequency")
                         .HasColumnType("int");
 
                     b.Property<Guid?>("RecurringSeriesId")

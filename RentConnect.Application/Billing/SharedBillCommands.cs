@@ -27,7 +27,7 @@ public sealed record CreateSharedBillCommand(
     DateOnly DueDate,
     BillSplitMethod SplitMethod,
     IReadOnlyList<BillAllocationInput> Allocations,
-    int? RecurrenceIntervalMonths = null,
+    BillRecurrenceFrequency? RecurrenceFrequency = null,
     DateOnly? RecurrenceEndsOn = null);
 
 public sealed record CreateEqualSharedBillCommand(

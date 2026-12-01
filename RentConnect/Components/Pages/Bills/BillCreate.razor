@@ -143,10 +143,10 @@
                             <label for="recurrence-frequency">Repeat</label>
                             <InputSelect id="recurrence-frequency"
                                          class="form-control"
-                                         @bind-Value="Input.RecurrenceIntervalMonths">
-                                <option value="1">Every month</option>
-                                <option value="3">Every 3 months</option>
-                                <option value="12">Every year</option>
+                                         @bind-Value="Input.RecurrenceFrequency">
+                                <option value="@BillRecurrenceFrequency.Weekly">Every week</option>
+                                <option value="@BillRecurrenceFrequency.Monthly">Every month</option>
+                                <option value="@BillRecurrenceFrequency.Quarterly">Every quarter</option>
                             </InputSelect>
                         </div>
                         <div class="field">
@@ -344,7 +344,7 @@
                                 participant.Value))
                             .ToArray(),
                     Input.IsRecurring
-                        ? Input.RecurrenceIntervalMonths
+                        ? Input.RecurrenceFrequency
                         : null,
                     Input.IsRecurring
                         ? Input.RecurrenceEndsOn
@@ -471,7 +471,8 @@
         public DateOnly PeriodEnd { get; set; }
         public DateOnly DueDate { get; set; }
         public bool IsRecurring { get; set; }
-        public int RecurrenceIntervalMonths { get; set; } = 1;
+        public BillRecurrenceFrequency RecurrenceFrequency { get; set; } =
+            BillRecurrenceFrequency.Monthly;
         public DateOnly? RecurrenceEndsOn { get; set; }
     }
 

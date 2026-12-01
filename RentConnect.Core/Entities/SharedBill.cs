@@ -108,7 +108,7 @@ public sealed class SharedBill
 
     public Guid? RecurringSeriesId { get; private set; }
 
-    public int? RecurrenceIntervalMonths { get; private set; }
+    public BillRecurrenceFrequency? RecurrenceFrequency { get; private set; }
 
     public DateOnly? RecurrenceEndsOn { get; private set; }
 
@@ -128,7 +128,7 @@ public sealed class SharedBill
 
     public void ConfigureRecurrence(
         Guid recurringSeriesId,
-        int intervalMonths,
+        BillRecurrenceFrequency frequency,
         DateOnly? endsOn)
     {
         EnsureDraft();
@@ -137,11 +137,11 @@ public sealed class SharedBill
             nameof(recurringSeriesId),
             "Recurring series ID");
 
-        if (intervalMonths is not (1 or 3 or 12))
+        if (!Enum.IsDefined(frequency))
         {
             throw new ArgumentOutOfRangeException(
-                nameof(intervalMonths),
-                "Recurring bills can repeat monthly, quarterly, or yearly.");
+                nameof(frequency),
+                "The recurring bill frequency is invalid.");
         }
 
         if (endsOn.HasValue && endsOn.Value < PeriodStart)
@@ -152,12 +152,10 @@ public sealed class SharedBill
         }
 
         RecurringSeriesId = recurringSeriesId;
-        RecurrenceIntervalMonths = intervalMonths;
+        RecurrenceFrequency = frequency;
         RecurrenceEndsOn = endsOn;
 
-        var nextDate = AddMonthsPreservingMonthEnd(
-            PeriodStart,
-            intervalMonths);
+        var nextDate = AddRecurrence(PeriodStart, frequency);
         NextOccurrenceDate = endsOn.HasValue && nextDate > endsOn.Value
             ? null
             : nextDate;
@@ -177,15 +175,15 @@ public sealed class SharedBill
     public void AdvanceRecurrence()
     {
         if (!NextOccurrenceDate.HasValue ||
-            !RecurrenceIntervalMonths.HasValue)
+            !RecurrenceFrequency.HasValue)
         {
             throw new InvalidOperationException(
                 "This bill does not manage an active recurring schedule.");
         }
 
-        var nextDate = AddMonthsPreservingMonthEnd(
+        var nextDate = AddRecurrence(
             NextOccurrenceDate.Value,
-            RecurrenceIntervalMonths.Value);
+            RecurrenceFrequency.Value);
 
         NextOccurrenceDate = RecurrenceEndsOn.HasValue &&
                              nextDate > RecurrenceEndsOn.Value
@@ -600,6 +598,23 @@ public sealed class SharedBill
                 result.Month,
                 DateTime.DaysInMonth(result.Year, result.Month))
             : result;
+    }
+
+    private static DateOnly AddRecurrence(
+        DateOnly value,
+        BillRecurrenceFrequency frequency)
+    {
+        return frequency switch
+        {
+            BillRecurrenceFrequency.Weekly => value.AddDays(7),
+            BillRecurrenceFrequency.Monthly =>
+                AddMonthsPreservingMonthEnd(value, 1),
+            BillRecurrenceFrequency.Quarterly =>
+                AddMonthsPreservingMonthEnd(value, 3),
+            BillRecurrenceFrequency.Yearly =>
+                AddMonthsPreservingMonthEnd(value, 12),
+            _ => throw new ArgumentOutOfRangeException(nameof(frequency))
+        };
     }
 
     private static void RequireId(

@@ -48,6 +48,9 @@ public sealed class SharedBillConfiguration
             .HasConversion<int>()
             .IsRequired();
 
+        builder.Property(bill => bill.RecurrenceFrequency)
+            .HasConversion<int?>();
+
         builder.OwnsOne(
             bill => bill.Total,
             money =>

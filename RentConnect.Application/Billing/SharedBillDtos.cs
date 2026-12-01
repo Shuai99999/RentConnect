@@ -22,7 +22,7 @@ public sealed record SharedBillSummary(
     SharedBillStatus Status,
     DateTimeOffset UpdatedAtUtc,
     Guid? RecurringSeriesId,
-    int? RecurrenceIntervalMonths);
+    BillRecurrenceFrequency? RecurrenceFrequency);
 
 public sealed record BillShareItem(
     Guid UserProfileId,
@@ -87,7 +87,7 @@ public sealed record SharedBillDetails(
     DateTimeOffset CreatedAtUtc,
     DateTimeOffset UpdatedAtUtc,
     Guid? RecurringSeriesId,
-    int? RecurrenceIntervalMonths,
+    BillRecurrenceFrequency? RecurrenceFrequency,
     DateOnly? RecurrenceEndsOn,
     DateOnly? NextOccurrenceDate,
     IReadOnlyList<BillShareItem> Shares,

@@ -175,11 +175,13 @@ public sealed class SharedBillTests
 
         bill.ConfigureRecurrence(
             seriesId,
-            1,
+            BillRecurrenceFrequency.Monthly,
             new DateOnly(2026, 12, 1));
 
         Assert.Equal(seriesId, bill.RecurringSeriesId);
-        Assert.Equal(1, bill.RecurrenceIntervalMonths);
+        Assert.Equal(
+            BillRecurrenceFrequency.Monthly,
+            bill.RecurrenceFrequency);
         Assert.Equal(
             new DateOnly(2026, 11, 1),
             bill.NextOccurrenceDate);
@@ -193,19 +195,42 @@ public sealed class SharedBillTests
         Assert.Null(bill.NextOccurrenceDate);
     }
 
+    [Fact]
+    public void ConfigureRecurrence_TracksAndAdvancesWeeklySchedule()
+    {
+        var bill = CreateBill();
+
+        bill.ConfigureRecurrence(
+            Guid.NewGuid(),
+            BillRecurrenceFrequency.Weekly,
+            new DateOnly(2026, 10, 15));
+
+        Assert.Equal(
+            new DateOnly(2026, 10, 8),
+            bill.NextOccurrenceDate);
+
+        bill.AdvanceRecurrence();
+        Assert.Equal(
+            new DateOnly(2026, 10, 15),
+            bill.NextOccurrenceDate);
+
+        bill.AdvanceRecurrence();
+        Assert.Null(bill.NextOccurrenceDate);
+    }
+
     [Theory]
     [InlineData(0)]
-    [InlineData(2)]
-    [InlineData(6)]
+    [InlineData(5)]
+    [InlineData(99)]
     public void ConfigureRecurrence_WithUnsupportedFrequency_Throws(
-        int intervalMonths)
+        int frequency)
     {
         var bill = CreateBill();
 
         Assert.Throws<ArgumentOutOfRangeException>(() =>
             bill.ConfigureRecurrence(
                 Guid.NewGuid(),
-                intervalMonths,
+                (BillRecurrenceFrequency)frequency,
                 null));
     }
 

@@ -669,11 +669,12 @@
 
     private static string FormatRecurrence(SharedBillDetails details)
     {
-        var frequency = details.RecurrenceIntervalMonths switch
+        var frequency = details.RecurrenceFrequency switch
         {
-            1 => "Monthly",
-            3 => "Every 3 months",
-            12 => "Yearly",
+            BillRecurrenceFrequency.Weekly => "Weekly",
+            BillRecurrenceFrequency.Monthly => "Monthly",
+            BillRecurrenceFrequency.Quarterly => "Quarterly",
+            BillRecurrenceFrequency.Yearly => "Yearly",
             _ => "Recurring occurrence"
         };
 

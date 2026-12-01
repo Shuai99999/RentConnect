@@ -342,7 +342,7 @@ public sealed class SharedBillServiceTests
                     new DateOnly(2026, 10, 5),
                     BillSplitMethod.Equal,
                     [],
-                    1,
+                    BillRecurrenceFrequency.Monthly,
                     new DateOnly(2026, 12, 1)),
                 ownerId);
 
@@ -389,6 +389,52 @@ public sealed class SharedBillServiceTests
             Assert.NotNull(stoppedBill);
             Assert.Null(stoppedBill.NextOccurrenceDate);
             Assert.False(stoppedBill.Permissions.CanStopRecurrence);
+
+            var weeklyBillId = await service.CreateAsync(
+                new CreateSharedBillCommand(
+                    tenancyId,
+                    firstTenantId,
+                    "Weekly cleaning",
+                    SharedBillCategory.Cleaning,
+                    100m,
+                    "CAD",
+                    2,
+                    new DateOnly(2026, 10, 3),
+                    new DateOnly(2026, 10, 9),
+                    new DateOnly(2026, 10, 10),
+                    BillSplitMethod.Equal,
+                    [],
+                    BillRecurrenceFrequency.Weekly,
+                    new DateOnly(2026, 10, 17)),
+                ownerId);
+            var weeklyBill = await service.GetDetailsAsync(
+                weeklyBillId,
+                ownerId);
+
+            Assert.NotNull(weeklyBill);
+            Assert.Equal(
+                BillRecurrenceFrequency.Weekly,
+                weeklyBill.RecurrenceFrequency);
+            Assert.Equal(
+                2,
+                await service.GenerateDueRecurringBillsAsync(ownerId));
+
+            var generatedWeeklyBills = await context.SharedBills
+                .AsNoTracking()
+                .Where(bill =>
+                    bill.RecurringSeriesId == weeklyBill.RecurringSeriesId)
+                .OrderBy(bill => bill.PeriodStart)
+                .ToArrayAsync();
+            Assert.Equal(3, generatedWeeklyBills.Length);
+            Assert.Equal(
+                new DateOnly(2026, 10, 10),
+                generatedWeeklyBills[1].PeriodStart);
+            Assert.Equal(
+                new DateOnly(2026, 10, 16),
+                generatedWeeklyBills[1].PeriodEnd);
+            Assert.Equal(
+                new DateOnly(2026, 10, 17),
+                generatedWeeklyBills[1].DueDate);
         }
         finally
         {

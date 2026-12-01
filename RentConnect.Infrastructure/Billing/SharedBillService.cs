@@ -92,7 +92,7 @@ public sealed class SharedBillService(
                 bill.Status,
                 bill.UpdatedAtUtc,
                 bill.RecurringSeriesId,
-                bill.RecurrenceIntervalMonths))
+                bill.RecurrenceFrequency))
             .ToArrayAsync(cancellationToken);
     }
 
@@ -129,7 +129,7 @@ public sealed class SharedBillService(
                    periodStart <= today)
             {
                 if (!source.RecurringSeriesId.HasValue ||
-                    !source.RecurrenceIntervalMonths.HasValue)
+                    !source.RecurrenceFrequency.HasValue)
                 {
                     source.StopRecurrence();
                     break;
@@ -159,9 +159,9 @@ public sealed class SharedBillService(
 
                 if (!alreadyExists)
                 {
-                    var monthOffset =
-                        (periodStart.Year - source.PeriodStart.Year) * 12 +
-                        periodStart.Month - source.PeriodStart.Month;
+                    var (periodEnd, dueDate) = GetRecurringDates(
+                        source,
+                        periodStart);
                     var now = GetUtcNow();
                     var bill = new SharedBill(
                         Guid.NewGuid(),
@@ -174,10 +174,8 @@ public sealed class SharedBillService(
                             source.Total.Amount,
                             source.Total.Currency),
                         periodStart,
-                        AddMonthsPreservingMonthEnd(
-                            source.PeriodEnd,
-                            monthOffset),
-                        source.DueDate.AddMonths(monthOffset),
+                        periodEnd,
+                        dueDate,
                         now);
 
                     CopyRecurringAllocation(source, bill, now);
@@ -359,7 +357,7 @@ public sealed class SharedBillService(
             bill.CreatedAtUtc,
             bill.UpdatedAtUtc,
             bill.RecurringSeriesId,
-            bill.RecurrenceIntervalMonths,
+            bill.RecurrenceFrequency,
             bill.RecurrenceEndsOn,
             bill.NextOccurrenceDate,
             shares,
@@ -578,11 +576,11 @@ public sealed class SharedBillService(
                 break;
         }
 
-        if (command.RecurrenceIntervalMonths.HasValue)
+        if (command.RecurrenceFrequency.HasValue)
         {
             bill.ConfigureRecurrence(
                 Guid.NewGuid(),
-                command.RecurrenceIntervalMonths.Value,
+                command.RecurrenceFrequency.Value,
                 command.RecurrenceEndsOn);
         }
         else if (command.RecurrenceEndsOn.HasValue)
@@ -1253,6 +1251,26 @@ public sealed class SharedBillService(
     {
         return DateOnly.FromDateTime(
             timeProvider.GetUtcNow().UtcDateTime);
+    }
+
+    private static (DateOnly PeriodEnd, DateOnly DueDate) GetRecurringDates(
+        SharedBill source,
+        DateOnly periodStart)
+    {
+        if (source.RecurrenceFrequency == BillRecurrenceFrequency.Weekly)
+        {
+            var dayOffset = periodStart.DayNumber - source.PeriodStart.DayNumber;
+            return (
+                source.PeriodEnd.AddDays(dayOffset),
+                source.DueDate.AddDays(dayOffset));
+        }
+
+        var monthOffset =
+            (periodStart.Year - source.PeriodStart.Year) * 12 +
+            periodStart.Month - source.PeriodStart.Month;
+        return (
+            AddMonthsPreservingMonthEnd(source.PeriodEnd, monthOffset),
+            source.DueDate.AddMonths(monthOffset));
     }
 
     private static DateOnly AddMonthsPreservingMonthEnd(
