@@ -151,7 +151,7 @@ test.describe('Rental lifecycle', () => {
         ownerPage.getByRole('heading', { name: 'New Shared Bill' }),
       ).toBeVisible();
       await ownerPage.getByLabel('Recurring bill').check();
-      await expect(ownerPage.getByLabel('Repeat')).toHaveValue('2');
+      await expect(ownerPage.getByLabel('Repeat')).toHaveValue('Monthly');
       await expect(
         ownerPage.getByLabel('Repeat').locator('option'),
       ).toHaveText(['Every week', 'Every month', 'Every quarter']);
